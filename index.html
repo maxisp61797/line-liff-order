@@ -1061,15 +1061,22 @@
       if (typeof liff === 'undefined' || !LIFF_ID) return;
       try {
         await liff.init({ liffId: LIFF_ID });
-        if (liff.isLoggedIn()) {
-          const profile = await liff.getProfile();
-          liffUser = {
-            userId: profile.userId || 'LINE_USER',
-            displayName: profile.displayName || '',
-            isLoggedIn: true
-          };
-          renderUserGreeting();
+
+        if (!liff.isLoggedIn()) {
+          if (liff.isInClient()) {
+            liff.login({ redirectUri: window.location.href });
+            return;
+          }
+          return;
         }
+
+        const profile = await liff.getProfile();
+        liffUser = {
+          userId: profile.userId || 'LINE_USER',
+          displayName: profile.displayName || '',
+          isLoggedIn: true
+        };
+        renderUserGreeting();
       } catch (err) {
         console.warn('LIFF 初始化略過，使用訪客模式：', err);
       }
