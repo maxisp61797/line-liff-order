@@ -634,7 +634,7 @@
         </div>
       </div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-        <span class="ver-tag">v3.0</span>
+        <span class="ver-tag">v3.1</span>
         <button type="button" class="history-btn" onclick="openHistoryView()">📋 近期訂單</button>
       </div>
     </div>
@@ -775,7 +775,28 @@
     const LIFF_ID = '2012794936-ZuKGJyM6';
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxosTpKqUIw6-1MZ5QIqm6Z2tnUY8OGa5o2dYQusigX_S0lMIauc3T4vrP_1rjkrIfpXQ/exec';
     const HISTORY_STORAGE_KEY = 'liff_order_history_v1';
-    const QUICK_NOTES = ['正常', '微糖微冰', '無糖去冰', '少冰', '溫熱', '不加辣'];
+
+    // 依品項分類自動切換專屬快捷標籤
+    const DRINK_NOTES = ['正常', '微糖微冰', '無糖去冰', '少冰', '溫熱'];
+    const FOOD_NOTES = ['正常', '不要香菜', '不要蔥', '不加辣', '加辣', '少鹽'];
+
+    function isDrinkItem(item) {
+      const cat = normalizeCategory(item && item.category);
+      const name = String((item && item.name) || '');
+      const drinkPattern = /(飲|茶|咖啡|拿鐵|果汁|牛奶|奶茶|可可|冰沙|氣泡|特調|水|湯飲)/;
+      const drinkNamePattern = /(紅茶|綠茶|青茶|烏龍|奶茶|拿鐵|美式|咖啡|果汁|冬瓜|可樂|雪碧|豆漿|鮮奶)/;
+      return drinkPattern.test(cat) || drinkNamePattern.test(name);
+    }
+
+    function getQuickNotesForItem(item) {
+      return isDrinkItem(item) ? DRINK_NOTES : FOOD_NOTES;
+    }
+
+    function getNotePlaceholderForItem(item) {
+      return isDrinkItem(item)
+        ? '飲料客製備註（如：半糖少冰、去冰、加珍珠）'
+        : '餐點客製備註（如：不要香菜、加辣、飯少）';
+    }
 
     let menuItems = [];
     let selectedCategory = 'ALL';
@@ -917,10 +938,13 @@
         ? `<img class="item-thumb" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(item.name)}" onerror="this.style.display='none'" />`
         : '';
 
+      const quickTags = getQuickNotesForItem(item);
+      const notePlaceholder = getNotePlaceholderForItem(item);
+
       const noteSectionHtml = qty > 0 ? `
         <div class="item-note-wrap">
           <div class="quick-tags">
-            ${QUICK_NOTES.map(tag => `
+            ${quickTags.map(tag => `
               <button type="button" class="tag-chip ${note === tag ? 'active' : ''}" onclick="setQuickNote('${item.id}', '${tag}')">${tag}</button>
             `).join('')}
           </div>
@@ -928,7 +952,7 @@
             type="text"
             class="note-input"
             value="${escapeHtml(note)}"
-            placeholder="客製備註（如：少冰、微糖、不要香菜）"
+            placeholder="${escapeHtml(notePlaceholder)}"
             oninput="updateItemNote('${item.id}', this.value)"
           />
         </div>
@@ -1032,7 +1056,6 @@
             id: item.id,
             rawName: item.name,
             note: note,
-            // 組合備註進 name，後端試算表、LINE 與 Gmail 會直接顯示客製需求
             name: note ? `${item.name}（${note}）` : item.name,
             price: item.price,
             qty: cart[item.id]
@@ -1199,7 +1222,6 @@
         const total = selectedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
         const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
 
-        // 儲存至本機訂單紀錄
         saveOrderToHistory({
           orderId: result.orderId,
           time: nowStr,
@@ -1208,7 +1230,6 @@
           items: selectedItems
         });
 
-        // 顯示送單成功憑證卡
         lastCreatedOrderId = result.orderId;
         document.getElementById('successOrderId').textContent = result.orderId;
         document.getElementById('successTimeText').textContent = `下單時間：${nowStr}｜訂購人：${profile.displayName}`;
@@ -1217,7 +1238,6 @@
           (globalNote ? `<div class="detail-row"><div class="detail-note-tag">整單備註：${escapeHtml(globalNote)}</div></div>` : '');
         document.getElementById('successTotalAmount').textContent = `$${total}`;
 
-        // 清空購物車與備註
         cart = {};
         itemNotes = {};
         document.getElementById('orderGlobalNote').value = '';
@@ -1275,7 +1295,6 @@
         list.unshift(record);
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
       } catch (e) {
-        // 忽略無痕模式儲存限制
       }
     }
 
