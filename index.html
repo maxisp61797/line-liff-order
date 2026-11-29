@@ -31,7 +31,6 @@
       padding-bottom: 104px;
     }
 
-    /* 頂部品牌橫幅 */
     .brand-banner {
       background: linear-gradient(135deg, #06c755 0%, #049e43 100%);
       color: #fff;
@@ -150,7 +149,6 @@
       cursor: pointer;
     }
 
-    /* 搜尋與分類列 */
     .sticky-controls {
       position: sticky;
       top: 98px;
@@ -222,7 +220,6 @@
       border-color: var(--brand-green);
     }
 
-    /* 主內容與餐點卡片 */
     .container {
       padding: 12px 14px;
     }
@@ -305,7 +302,6 @@
       background: var(--brand-green-dark);
     }
 
-    /* 底部購物車浮動列 */
     .cart-bar {
       position: fixed;
       left: 12px;
@@ -370,7 +366,6 @@
       cursor: not-allowed;
     }
 
-    /* 彈窗 / 抽屜共用樣式 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -548,7 +543,6 @@
   </style>
 </head>
 <body>
-  <!-- 品牌橫幅與好友分享／加好友 -->
   <header class="brand-banner">
     <div class="brand-top">
       <div class="brand-title-wrap">
@@ -583,14 +577,13 @@
     </div>
   </header>
 
-  <!-- 搜尋與分類列 -->
   <div class="sticky-controls">
     <div class="search-box">
       <input
         type="search"
         id="searchInput"
         class="search-input"
-        placeholder="搜尋餐點或飲品（例如：雞腿、奶茶、甜點）..."
+        placeholder="搜尋餐點或飲品..."
         oninput="handleSearchInput()"
       />
       <button type="button" id="searchClearBtn" class="search-clear" onclick="clearSearch()">✕</button>
@@ -598,7 +591,6 @@
     <div class="category-tabs" id="categoryTabs"></div>
   </div>
 
-  <!-- 菜單列表 -->
   <main class="container">
     <div class="section-heading">
       <span id="currentCategoryTitle">全部餐點</span>
@@ -607,7 +599,6 @@
     <div class="menu-grid" id="menuList"></div>
   </main>
 
-  <!-- 底部購物車列 -->
   <div class="cart-bar">
     <div class="cart-summary" onclick="openCartModal()">
       <span class="cart-count-badge" id="cartCountBadge">0</span>
@@ -621,7 +612,6 @@
     </button>
   </div>
 
-  <!-- 客製化選項彈窗 -->
   <div class="modal-backdrop" id="customModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -644,7 +634,6 @@
     </div>
   </div>
 
-  <!-- 購物車與送單彈窗 -->
   <div class="modal-backdrop" id="cartModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -671,7 +660,6 @@
     </div>
   </div>
 
-  <!-- 歷史訂單彈窗 -->
   <div class="modal-backdrop" id="historyModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -690,14 +678,8 @@
     const STORE_LIFF_URL = 'https://liff.line.me/2012794936-ZuKGJyM6';
     const HISTORY_STORAGE_KEY = 'test_order_shop_history_v1';
 
-    const FALLBACK_MENU = [
-      { id: 'M01', category: '主食餐點', name: '香煎去骨雞腿排飯', price: 135, desc: '搭配時蔬與主廚秘製醬汁，現點現煎', isDrink: false },
-      { id: 'M02', category: '主食餐點', name: '炙燒培根牛肉堡', price: 120, desc: '厚切牛肉排加上酥脆培根與起司', isDrink: false },
-      { id: 'M03', category: '精選飲品', name: '黑糖珍珠鮮奶茶', price: 65, desc: '濃醇鮮乳搭配慢火熬煮黑糖珍珠', isDrink: true },
-      { id: 'M04', category: '精選飲品', name: '四季春青茶', price: 35, desc: '清爽回甘，解膩首選', isDrink: true },
-      { id: 'M05', category: '精緻甜點', name: '宇治抹茶千層蛋糕', price: 95, desc: '層層手工蛋皮抹上香濃抹茶卡士達', isDrink: false },
-      { id: 'M06', category: '精緻甜點', name: '綜合水果乳酪塔', price: 85, desc: '酥香塔皮搭配新鮮水果與輕乳酪', isDrink: false }
-    ];
+    // 不塞入預設假餐點，由 GAS 讀取「LINE線上點餐系統_後台」的「菜單」分頁
+    const FALLBACK_MENU = [];
 
     const DRINK_ICE_OPTIONS = ['正常冰', '少冰', '微冰', '去冰', '溫熱'];
     const DRINK_SUGAR_OPTIONS = ['正常糖', '少糖', '半糖', '微糖', '無糖'];
@@ -775,7 +757,7 @@
     async function loadMenuFromGas() {
       const statusEl = document.getElementById('menuStatusText');
       if (!GAS_WEB_APP_URL) {
-        statusEl.textContent = '預設菜單';
+        statusEl.textContent = '未設定 GAS';
         return;
       }
       try {
@@ -803,11 +785,13 @@
           renderMenuList();
           statusEl.textContent = `共 ${menuItems.length} 項`;
         } else {
-          statusEl.textContent = `共 ${menuItems.length} 項`;
+          renderMenuList();
+          statusEl.textContent = '0 項';
         }
       } catch (err) {
-        console.warn('讀取 GAS 菜單失敗，改用內建菜單：', err);
-        statusEl.textContent = `共 ${menuItems.length} 項`;
+        console.warn('讀取 GAS 菜單失敗：', err);
+        renderMenuList();
+        statusEl.textContent = '菜單載入失敗';
       }
     }
 
@@ -873,7 +857,7 @@
       });
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="empty-tip">找不到符合條件的餐點，試試其他關鍵字或分類吧！</div>';
+        listEl.innerHTML = '<div class="empty-tip">目前沒有可顯示的餐點，請確認「菜單」分頁資料或 GAS 連線。</div>';
         return;
       }
 
