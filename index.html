@@ -215,10 +215,22 @@
       cursor: pointer;
     }
 
+    .cat-tab.chef-tab {
+      border-color: #f59e0b;
+      color: #b45309;
+      background: #fffbeb;
+    }
+
     .cat-tab.active {
       background: var(--brand-green);
       color: #fff;
       border-color: var(--brand-green);
+    }
+
+    .cat-tab.chef-tab.active {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
     }
 
     .container {
@@ -273,6 +285,10 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
     }
 
+    .menu-card.is-chef {
+      border-color: #fcd34d;
+    }
+
     .menu-card.in-cart {
       border-color: #86efac;
       background: #fafffc;
@@ -324,7 +340,13 @@
     .menu-name {
       font-size: 16px;
       font-weight: 700;
-      margin: 0 0 4px;
+      margin: 0 0 3px;
+    }
+
+    .menu-note {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
     }
 
     .menu-price {
@@ -459,14 +481,14 @@
       max-height: 88vh;
       overflow-y: auto;
       border-radius: 20px 20px 0 0;
-      padding: 18px 16px 26px;
+      padding: 18px 16px 24px;
     }
 
     .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
@@ -488,13 +510,13 @@
     }
 
     .option-group {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .option-label {
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
       display: block;
     }
 
@@ -556,19 +578,13 @@
       font-weight: 700;
     }
 
-    .custom-tip {
-      font-size: 12px;
-      color: var(--text-sub);
-      margin-bottom: 8px;
-    }
-
     .note-input, .pickup-input {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 14px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .primary-block-btn {
@@ -581,7 +597,7 @@
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .primary-block-btn:disabled {
@@ -806,24 +822,21 @@
       </div>
       <div id="customOptionsBody"></div>
       <div class="option-group">
-        <label class="option-label" for="customNoteInput">其他備註（選填）</label>
+        <label class="option-label" for="customNoteInput">備註（選填）</label>
         <input
           type="text"
           id="customNoteInput"
           class="note-input"
-          placeholder="例如：不要蔥、加辣、醬料分開..."
+          placeholder=""
         />
       </div>
       <div class="modal-qty-row">
-        <span style="font-size: 14px; font-weight: 700;">此口味份數</span>
+        <span style="font-size: 14px; font-weight: 700;">份數</span>
         <div class="modal-qty-ctrl">
           <button type="button" class="modal-qty-btn" onclick="changeCustomQty(-1)">－</button>
           <span class="modal-qty-num" id="customQtyValue">1</span>
           <button type="button" class="modal-qty-btn" onclick="changeCustomQty(1)">＋</button>
         </div>
-      </div>
-      <div class="custom-tip">
-        💡 同餐點不同辣度或口味：先加入這份後，再點一次該餐點選另一種口味加入即可分開計算。
       </div>
       <button type="button" class="primary-block-btn" id="confirmAddItemBtn" onclick="confirmAddItem()">
         加入購物車
@@ -845,7 +858,7 @@
           type="text"
           id="pickupNoteInput"
           class="pickup-input"
-          placeholder="例如：12:15 自取、餐具一份..."
+          placeholder=""
         />
       </div>
       <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; margin: 10px 0;">
@@ -856,7 +869,7 @@
         送出訂單
       </button>
       <button type="button" class="secondary-block-btn" onclick="continueOrderingFromCart()">
-        ＋ 繼續加點（可選不同口味）
+        ＋ 繼續加點
       </button>
     </div>
   </div>
@@ -911,6 +924,7 @@
     let storeConfig = { ...DEFAULT_CONFIG };
     let menuItems = [];
     let selectedCategory = '全部';
+    let requestedInitialCategory = '';
     let searchKeyword = '';
     let cart = [];
     let activeCustomItem = null;
@@ -919,6 +933,14 @@
     let lastSubmittedOrder = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlCat = (urlParams.get('cat') || urlParams.get('category') || '').trim();
+      if (urlCat) {
+        requestedInitialCategory = urlCat;
+        selectedCategory = urlCat;
+        updateCategoryHeading(urlCat);
+      }
+
       updateCartBar();
       renderHistoryCount();
       applyStoreConfigToUi();
@@ -928,6 +950,17 @@
       loadMenuFromSheet(false, hadCache);
       initLiff();
     });
+
+    function updateCategoryHeading(cat) {
+      const titleEl = document.getElementById('currentCategoryTitle');
+      if (cat === '全部') {
+        titleEl.textContent = '全部餐點';
+      } else if (cat === '主廚推薦') {
+        titleEl.textContent = '👨‍🍳 主廚推薦';
+      } else {
+        titleEl.textContent = cat;
+      }
+    }
 
     function applyStoreConfigToUi() {
       document.title = `${storeConfig.storeName}｜線上點餐`;
@@ -1090,8 +1123,9 @@
             const price = Number(row['價格'] ?? row.price ?? 0);
             const category = String(row['分類'] || row.category || '精選餐點').trim();
             const imageUrl = String(row['圖片網址'] || row.imageUrl || row.image || '').trim();
+            const chefNote = String(row['主廚推薦語'] || row.note || '').trim();
             const isDrink = /飲|茶|奶|咖啡|果汁|冰沙/.test(category + name);
-            return { id, name, price, category, imageUrl, isDrink };
+            return { id, name, price, category, imageUrl, chefNote, isDrink };
           });
 
         const changed = JSON.stringify(normalized) !== JSON.stringify(menuItems);
@@ -1120,36 +1154,49 @@
     }
 
     function getCategories() {
-      const cats = new Set(['全部']);
+      const found = new Set();
       menuItems.forEach((m) => {
-        if (m.category) cats.add(m.category);
+        if (m.category) found.add(m.category);
       });
-      return Array.from(cats);
+      const ordered = ['全部'];
+      if (found.has('主廚推薦')) {
+        ordered.push('主廚推薦');
+        found.delete('主廚推薦');
+      }
+      found.forEach((c) => ordered.push(c));
+      return ordered;
     }
 
     function renderCategoryTabs() {
       const tabsEl = document.getElementById('categoryTabs');
       const categories = getCategories();
-      if (!categories.includes(selectedCategory)) {
+
+      if (requestedInitialCategory && categories.includes(requestedInitialCategory)) {
+        selectedCategory = requestedInitialCategory;
+        requestedInitialCategory = '';
+      } else if (!categories.includes(selectedCategory)) {
         selectedCategory = '全部';
       }
+      updateCategoryHeading(selectedCategory);
+
       tabsEl.innerHTML = categories
-        .map(
-          (cat) => `
-          <button
-            type="button"
-            class="cat-tab ${cat === selectedCategory ? 'active' : ''}"
-            onclick="selectCategory('${escapeHtml(cat)}')"
-          >${escapeHtml(cat)}</button>
-        `
-        )
+        .map((cat) => {
+          const isChef = cat === '主廚推薦';
+          const label = isChef ? '👨‍🍳 主廚推薦' : cat;
+          return `
+            <button
+              type="button"
+              class="cat-tab ${isChef ? 'chef-tab' : ''} ${cat === selectedCategory ? 'active' : ''}"
+              onclick="selectCategory('${escapeJs(cat)}')"
+            >${escapeHtml(label)}</button>
+          `;
+        })
         .join('');
     }
 
     function selectCategory(cat) {
       selectedCategory = cat;
-      document.getElementById('currentCategoryTitle').textContent =
-        cat === '全部' ? '全部餐點' : cat;
+      updateCategoryHeading(cat);
       renderCategoryTabs();
       renderMenuList();
     }
@@ -1181,20 +1228,22 @@
         const matchKw =
           !searchKeyword ||
           item.name.toLowerCase().includes(searchKeyword) ||
-          item.category.toLowerCase().includes(searchKeyword);
+          item.category.toLowerCase().includes(searchKeyword) ||
+          (item.chefNote && item.chefNote.toLowerCase().includes(searchKeyword));
         return matchCat && matchKw;
       });
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="empty-tip">找不到符合條件的餐點，試試其他關鍵字或分類吧！</div>';
+        listEl.innerHTML = '<div class="empty-tip">目前此分類還沒有上架餐點，請在試算表「菜單」分頁將分類填寫為「主廚推薦」並設為上架。</div>';
         return;
       }
 
       listEl.innerHTML = filtered
         .map((item) => {
           const pickedQty = getItemQtyInCart(item.id);
+          const isChef = item.category === '主廚推薦';
           return `
-          <div class="menu-card ${pickedQty > 0 ? 'in-cart' : ''}">
+          <div class="menu-card ${isChef ? 'is-chef' : ''} ${pickedQty > 0 ? 'in-cart' : ''}">
             ${
               item.imageUrl
                 ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />`
@@ -1202,10 +1251,11 @@
             }
             <div class="menu-info">
               <div class="menu-tags-row">
-                <span class="menu-cat-tag">${escapeHtml(item.category)}</span>
+                <span class="menu-cat-tag">${isChef ? '👨‍🍳 主廚推薦' : escapeHtml(item.category)}</span>
                 ${pickedQty > 0 ? `<span class="menu-picked-tag">已選 ${pickedQty} 份</span>` : ''}
               </div>
               <h4 class="menu-name">${escapeHtml(item.name)}</h4>
+              ${item.chefNote ? `<div class="menu-note">${escapeHtml(item.chefNote)}</div>` : ''}
               <div class="menu-price">$${item.price}</div>
             </div>
             <button type="button" class="btn-add" onclick="openCustomModal('${escapeJs(item.id)}')">
@@ -1488,7 +1538,7 @@
           <div class="receipt-item">
             <div>
               <div style="font-weight:700;">${escapeHtml(it.name)} x${it.qty}</div>
-              <div style="font-size:12px;color:var(--text-sub);">客製化：${escapeHtml(it.spec)}</div>
+              <div style="font-size:12px;color:var(--text-sub);">規格：${escapeHtml(it.spec)}</div>
             </div>
             <div style="font-weight:700;white-space:nowrap;">$${it.price * it.qty}</div>
           </div>
