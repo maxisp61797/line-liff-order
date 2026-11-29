@@ -943,6 +943,11 @@
     const HISTORY_STORAGE_KEY = 'test_order_shop_history_v1';
     const MENU_CACHE_KEY = 'test_order_shop_menu_cache_v2';
 
+    const CATEGORY_SLUG_MAP = {
+      chef: '主廚推薦',
+      dessert: '精緻甜點'
+    };
+
     const FEATURED_CATEGORIES = ['主廚推薦', '精緻甜點'];
     const FIXED_FLAVOR_CATEGORIES = ['主廚推薦', '精緻甜點'];
     const FIXED_FLAVOR_REASON = '餐點的食材比例、烹調方式或配料都是固定的，無法調整口味';
@@ -969,13 +974,21 @@
     let liffUser = { userId: 'GUEST', displayName: '', isLoggedIn: false };
     let lastSubmittedOrder = null;
 
+    function resolveCategoryParam(rawParam) {
+      const cleaned = String(rawParam || '').trim();
+      if (!cleaned) return '';
+      const lower = cleaned.toLowerCase();
+      return CATEGORY_SLUG_MAP[lower] || cleaned;
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const urlCat = (urlParams.get('cat') || urlParams.get('category') || '').trim();
-      if (urlCat) {
-        requestedInitialCategory = urlCat;
-        selectedCategory = urlCat;
-        updateCategoryHeading(urlCat);
+      const rawCat = urlParams.get('cat') || urlParams.get('category') || '';
+      const resolvedCat = resolveCategoryParam(rawCat);
+      if (resolvedCat) {
+        requestedInitialCategory = resolvedCat;
+        selectedCategory = resolvedCat;
+        updateCategoryHeading(resolvedCat);
       }
 
       updateCartBar();
