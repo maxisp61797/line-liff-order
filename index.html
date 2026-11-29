@@ -221,6 +221,12 @@
       background: #fffbeb;
     }
 
+    .cat-tab.dessert-tab {
+      border-color: #f472b6;
+      color: #be185d;
+      background: #fdf2f8;
+    }
+
     .cat-tab.active {
       background: var(--brand-green);
       color: #fff;
@@ -231,6 +237,12 @@
       background: #d97706;
       color: #fff;
       border-color: #d97706;
+    }
+
+    .cat-tab.dessert-tab.active {
+      background: #db2777;
+      color: #fff;
+      border-color: #db2777;
     }
 
     .container {
@@ -289,6 +301,10 @@
       border-color: #fcd34d;
     }
 
+    .menu-card.is-dessert {
+      border-color: #f9a8d4;
+    }
+
     .menu-card.in-cart {
       border-color: #86efac;
       background: #fafffc;
@@ -325,6 +341,11 @@
       border-radius: 6px;
       background: var(--accent-amber);
       color: var(--accent-amber-text);
+    }
+
+    .menu-cat-tag.dessert-tag {
+      background: #fce7f3;
+      color: #9d174d;
     }
 
     .menu-picked-tag {
@@ -776,7 +797,7 @@
         type="search"
         id="searchInput"
         class="search-input"
-        placeholder="搜尋餐點或飲品..."
+        placeholder="搜尋餐點、甜點或飲品..."
         oninput="handleSearchInput()"
       />
       <button type="button" id="searchClearBtn" class="search-clear" onclick="clearSearch()">✕</button>
@@ -910,6 +931,8 @@
     const HISTORY_STORAGE_KEY = 'test_order_shop_history_v1';
     const MENU_CACHE_KEY = 'test_order_shop_menu_cache_v2';
 
+    const FEATURED_CATEGORIES = ['主廚推薦', '精緻甜點'];
+
     const DEFAULT_CONFIG = {
       storeName: '測試點餐小舖',
       storeSubtitle: '現點現做・快速取餐',
@@ -951,14 +974,18 @@
       initLiff();
     });
 
+    function getCategoryDisplayLabel(cat) {
+      if (cat === '主廚推薦') return '👨‍🍳 主廚推薦';
+      if (cat === '精緻甜點') return '🍰 精緻甜點';
+      return cat;
+    }
+
     function updateCategoryHeading(cat) {
       const titleEl = document.getElementById('currentCategoryTitle');
       if (cat === '全部') {
         titleEl.textContent = '全部餐點';
-      } else if (cat === '主廚推薦') {
-        titleEl.textContent = '👨‍🍳 主廚推薦';
       } else {
-        titleEl.textContent = cat;
+        titleEl.textContent = getCategoryDisplayLabel(cat);
       }
     }
 
@@ -1123,7 +1150,7 @@
             const price = Number(row['價格'] ?? row.price ?? 0);
             const category = String(row['分類'] || row.category || '精選餐點').trim();
             const imageUrl = String(row['圖片網址'] || row.imageUrl || row.image || '').trim();
-            const chefNote = String(row['主廚推薦語'] || row.note || '').trim();
+            const chefNote = String(row['主廚推薦語'] || row['推薦語'] || row.note || '').trim();
             const isDrink = /飲|茶|奶|咖啡|果汁|冰沙/.test(category + name);
             return { id, name, price, category, imageUrl, chefNote, isDrink };
           });
@@ -1159,10 +1186,12 @@
         if (m.category) found.add(m.category);
       });
       const ordered = ['全部'];
-      if (found.has('主廚推薦')) {
-        ordered.push('主廚推薦');
-        found.delete('主廚推薦');
-      }
+      FEATURED_CATEGORIES.forEach((feat) => {
+        if (found.has(feat)) {
+          ordered.push(feat);
+          found.delete(feat);
+        }
+      });
       found.forEach((c) => ordered.push(c));
       return ordered;
     }
@@ -1181,12 +1210,14 @@
 
       tabsEl.innerHTML = categories
         .map((cat) => {
-          const isChef = cat === '主廚推薦';
-          const label = isChef ? '👨‍🍳 主廚推薦' : cat;
+          const extraClass = cat === '主廚推薦'
+            ? 'chef-tab'
+            : (cat === '精緻甜點' ? 'dessert-tab' : '');
+          const label = getCategoryDisplayLabel(cat);
           return `
             <button
               type="button"
-              class="cat-tab ${isChef ? 'chef-tab' : ''} ${cat === selectedCategory ? 'active' : ''}"
+              class="cat-tab ${extraClass} ${cat === selectedCategory ? 'active' : ''}"
               onclick="selectCategory('${escapeJs(cat)}')"
             >${escapeHtml(label)}</button>
           `;
@@ -1234,7 +1265,7 @@
       });
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="empty-tip">目前此分類還沒有上架餐點，請在試算表「菜單」分頁將分類填寫為「主廚推薦」並設為上架。</div>';
+        listEl.innerHTML = '<div class="empty-tip">目前此分類還沒有上架餐點，請在試算表「菜單」分頁填寫對應分類並設為上架。</div>';
         return;
       }
 
@@ -1242,8 +1273,11 @@
         .map((item) => {
           const pickedQty = getItemQtyInCart(item.id);
           const isChef = item.category === '主廚推薦';
+          const isDessert = item.category === '精緻甜點';
+          const cardSpecialClass = isChef ? 'is-chef' : (isDessert ? 'is-dessert' : '');
+          const tagSpecialClass = isDessert ? 'dessert-tag' : '';
           return `
-          <div class="menu-card ${isChef ? 'is-chef' : ''} ${pickedQty > 0 ? 'in-cart' : ''}">
+          <div class="menu-card ${cardSpecialClass} ${pickedQty > 0 ? 'in-cart' : ''}">
             ${
               item.imageUrl
                 ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />`
@@ -1251,7 +1285,7 @@
             }
             <div class="menu-info">
               <div class="menu-tags-row">
-                <span class="menu-cat-tag">${isChef ? '👨‍🍳 主廚推薦' : escapeHtml(item.category)}</span>
+                <span class="menu-cat-tag ${tagSpecialClass}">${escapeHtml(getCategoryDisplayLabel(item.category))}</span>
                 ${pickedQty > 0 ? `<span class="menu-picked-tag">已選 ${pickedQty} 份</span>` : ''}
               </div>
               <h4 class="menu-name">${escapeHtml(item.name)}</h4>
